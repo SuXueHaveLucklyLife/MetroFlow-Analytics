@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta name="color-scheme" content="dark" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MetroFlow Analytics｜臺北捷運 2025 年度旅運量統計與互動式報告</title>
+  <meta name="description" content="臺北捷運 2025 全年正常營運時段（06:00–00:59）分時 OD 流量統計分析互動式網頁報告，涵蓋六大路線分析、年度日曆熱力圖、車站階層篩選與七大 z 分佈統計方法。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=obsidian-gel-6" />
+</head>
+<body>
+  <!-- 漸層 · 光暈 · 微立體凝膠球背景 -->
+  <div class="backdrop" aria-hidden="true">
+    <div class="backdrop-mesh"></div>
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
+    <div class="glow glow-3"></div>
+    <div class="glow glow-4"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="backdrop-grain"></div>
+  </div>
+
+  <!-- 頂部懸浮 Liquid Glass 導覽列（極簡黑灰白，無調色按鈕） -->
+  <header class="nav-shell">
+    <nav class="glass-nav liquid-glass" aria-label="主導覽列">
+      <a href="#overview" class="nav-brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>MetroFlow</span>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="#overview" class="nav-pill active">報告導論</a>
+        <a href="#calendar" class="nav-pill">年度年曆</a>
+        <a href="#time" class="nav-pill">時段分析</a>
+        <a href="#lines" class="nav-pill">路線分析</a>
+        <a href="#stations" class="nav-pill">車站與 OD</a>
+        <a href="#stats" class="nav-pill">七大統計</a>
+        <a href="#report" class="nav-pill">資料驗證與結論</a>
+      </div>
+      <span class="nav-year-tag">2025 年度報告</span>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="loadingOverlay" class="loading-glass liquid-glass">
+      <div class="loader-ring"></div>
+      <div>
+        <div class="loading-title">正在載入 2025 臺北捷運統計資料…</div>
+        <div class="loading-sub">讀取正常營運時段（06:00–00:59）彙整結果與七大統計運算檔</div>
+      </div>
+    </div>
+
+    <!-- 1. 報告導論與總覽 -->
+    <section id="overview" class="section">
+      <div class="hero-card liquid-glass liquid-hero">
+        <div class="hero-eyebrow-row">
+          <span class="glass-badge badge-solid">期末自主學習報告 · W17–W18</span>
+          <span class="glass-badge">2025 全年完整營運資料</span>
+          <span class="glass-badge badge-subtle">統計架構：z 分佈</span>
+        </div>
+        <div class="hero-title-row">
+          <h1 class="hero-title">MetroFlow Analytics</h1>
+
+        </div>
+        <p class="hero-subtitle">
+          臺北捷運 <strong>2025 年度旅運量</strong> 統計分析與互動式研究報告。本報告將政府資料開放平臺原始分時 OD（起訖配對）資料進行清理、辨識特殊營運候選日並保留其完整非例行時段（01:00–05:59），另排除跨年溢位紀錄後，從<strong>全年度時間節奏、平假日結構、六大捷運路線、各站潮汐與熱門 OD 配對</strong>切入，完整應用課堂所學的七種統計方法。
+        </p>
+        <div class="hero-meta-grid">
+          <div class="meta-chip">
+            <span class="meta-label">資料來源</span>
+            <span class="meta-value"><a href="https://data.gov.tw/dataset/128506" target="_blank" rel="noopener">政府資料開放平臺 #128506</a></span>
+          </div>
+          <div class="meta-chip">
+            <span class="meta-label">原始資料規模（MB／列）</span>
+            <span class="meta-value" id="metaSize">載入中…</span>
+          </div>
+          <div class="meta-chip">
+            <span class="meta-label">分析時段範圍（小時）</span>
+            <span class="meta-value">06:00–00:59（共 19 小時）</span>
+          </div>
+          <div class="meta-chip">
+            <span class="meta-label">涵蓋日期與車站紀錄</span>
+            <span class="meta-value" id="metaDaysStations">365 天 · — 筆站名</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI 指標卡（每張皆清楚標示單位） -->
+      <div class="kpi-grid">
+        <article class="kpi-card liquid-glass">
+          <div class="kpi-label">2025 營運時段總旅次</div>
+          <div class="kpi-value" id="kpiTotal">—</div>
+          <div class="kpi-foot" id="kpiTotalSub">單位：人次（進出站配對總量）</div>
+        </article>
+        <article class="kpi-card liquid-glass">
+          <div class="kpi-label">每日平均運量（± 標準差）</div>
+          <div class="kpi-value" id="kpiAvg">—</div>
+          <div class="kpi-foot" id="kpiStdSub">單位：人次／日（母體標準差 σ）</div>
+        </article>
+        <article class="kpi-card liquid-glass">
+          <div class="kpi-label">平日較假日日均增幅</div>
+          <div class="kpi-value" id="kpiGap">—</div>
+          <div class="kpi-foot" id="kpiGapSub">單位：%（含 2025 新增國定假日）</div>
+        </article>
+        <article class="kpi-card liquid-glass">
+          <div class="kpi-label">全年最高運量日</div>
+          <div class="kpi-value" id="kpiPeak">—</div>
+          <div class="kpi-foot" id="kpiPeakSub">單位：人次／日</div>
+        </article>
+      </div>
+
+      <!-- 研究介紹、問題與名詞／單位定義 -->
+      <div class="report-intro-grid">
+        <div class="glass-panel liquid-glass report-prose">
+          <h3>一、研究動機與核心問題</h3>
+          <p>
+            臺北捷運是雙北生活圈最重要的公共運輸骨幹，每日承載逾兩百萬旅次的通勤、通學與觀光移動。相較於只觀察單一數字，結合時間（日期 × 時段）與空間（路線 × 車站）維度的分析，能更完整地理解都市人流如何隨作息與節慶運作。
+          </p>
+          <p>本研究聚焦於四個具體問題：</p>
+          <ol class="def-list">
+            <li><strong>年度週期與極端事件</strong>：春節連假、國定假日與年末跨年對系統旅運量造成多大衝擊？</li>
+            <li><strong>平假日與時段結構</strong>：平日雙峰通勤與假日午後休閒的人流曲線差異有多顯著？</li>
+            <li><strong>路線與車站差異</strong>：六大路線的整體運量、單站效率與通勤尖峰集中度有何不同？</li>
+            <li><strong>統計方法適用性</strong>：課堂學過的七種方法各自適合什麼資料型態？哪些假設在真實捷運資料中成立、哪些會失效？</li>
+          </ol>
+        </div>
+
+        <div class="glass-panel liquid-glass report-prose">
+          <h3>二、資料口徑、篩選規則與單位定義</h3>
+          <ul class="def-list">
+            <li><strong>總旅次（單位：人次）</strong>：指 OD 矩陣中「進站→出站」配對加總。在全系統層級中，每日總進站人次必等於總出站人次，故統一稱「總旅次」，不將兩者重複相加。</li>
+            <li><strong>營運時段篩選（單位：時）</strong>：臺北捷運例行營運時間為 06:00–24:00（含末班車跨夜抵達 00:00–00:59）。本報告保留 19 個例行營運小時（<code>06→23→00</code>）。對 <code>01:00–05:59</code> 不採逐小時一律刪除：若當日任一小時達候選人次門檻，便保留該日全部 01–05 時資料；其餘列為非例行資料並於審計表揭露。門檻僅用於資料特徵偵測，不能單獨證明官方加開營運。</li>
+            <li><strong>平日與假日分類（單位：天）</strong>：依民國 114 年行政院人事行政總處修正版辦公日曆表（全年放假 118 天，含下半年新增教師節、光復節、行憲紀念日；唯一補班日 <code>2025-02-08</code> 歸類為平日，共 247 個平日、118 個假日）。</li>
+            <li><strong>路線歸屬規則</strong>：原始資料含 122 筆站名紀錄，其中 4 處環狀線獨立閘門拆分站名（<code>BL板橋/Y板橋</code>、<code>G大坪林/大坪林</code>、<code>O景安/景安</code>、<code>O頭前庄/頭前庄</code>），其餘 13 處站內共構轉乘站則在兩條路線皆納入統計，並同時提供「非轉乘純單線站均值」對照。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 年度日曆熱力圖 -->
+    <section id="calendar" class="section">
+      <div class="section-header">
+        <div>
+          <span class="section-tag">CHAPTER 01 · ANNUAL CALENDAR HEATMAP</span>
+          <h2 class="section-title">2025 年度旅運量日曆熱力圖</h2>
+          <p class="section-desc">以 365 個方格完整呈現 2025 年每日運量起伏。點選任意日期方格，下方會即時展開該日 19 個正常營運小時的人流曲線、尖峰占比與標準分數 Z。</p>
+        </div>
+        <div class="controls-row">
+          <div class="segmented liquid-pill" id="calMetricToggle" role="tablist" aria-label="年曆指標切換">
+            <button class="seg-btn active" data-metric="total">總旅次</button>
+            <button class="seg-btn" data-metric="peak">尖峰時段</button>
+            <button class="seg-btn" data-metric="offpeak">離峰時段</button>
+            <button class="seg-btn" data-metric="station_in">單站進站</button>
+            <button class="seg-btn" data-metric="station_out">單站出站</button>
+          </div>
+          <div class="select-pair hidden" id="calStationPickers">
+            <select id="calLineSelect" class="glass-select" aria-label="選擇年曆路線"></select>
+            <select id="calStationSelect" class="glass-select" aria-label="選擇年曆車站"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-panel liquid-glass chart-panel">
+        <div id="chartCalendar" class="chart-box chart-calendar"></div>
+        <div class="chart-hint-row">
+          <span>色階單位：萬人次／日（顏色越亮代表旅運量越高）· 非例行時段依日期規則辨識並保留特殊營運候選日</span>
+          <button class="glass-btn btn-sm" id="btnDownloadCal">匯出圖表 PNG</button>
+        </div>
+        <div class="analysis-box" id="calendarAnalysis"></div>
+      </div>
+
+      <div class="grid-2-uneven">
+        <div class="glass-panel liquid-glass day-inspector">
+          <div class="panel-head-inline">
+            <div>
+              <h3 id="dayInspectorTitle">單日營運時段旅運剖析</h3>
+              <p class="panel-sub" id="dayInspectorSub">點擊年曆方格或右側極端日期即可切換（單位：人次／時）</p>
+            </div>
+            <span class="glass-badge badge-solid" id="dayInspectorBadge">—</span>
+          </div>
+          <div class="day-stats-strip">
+            <div><span>當日總旅次（人次）</span><strong id="diTotal">—</strong></div>
+            <div><span>尖峰佔比（%）</span><strong id="diPeakShare">—</strong></div>
+            <div><span>與全年平均差（人次）</span><strong id="diDiff">—</strong></div>
+            <div><span>標準分數 Z（無單位）</span><strong id="diZScore">—</strong></div>
+          </div>
+          <div id="chartDayHourly" class="chart-box chart-sm"></div>
+        </div>
+
+        <div class="glass-panel liquid-glass extremes-card">
+          <div class="panel-head-inline">
+            <h3>年度極端日期快選</h3>
+            <div class="segmented liquid-pill seg-xs" id="extremeToggle">
+              <button class="seg-btn active" data-kind="high">最高 8 日</button>
+              <button class="seg-btn" data-kind="low">最低 8 日</button>
+            </div>
+          </div>
+          <p class="panel-sub">數值單位：人次／日。點擊任一項目即可同步檢視該日 06:00–00:59 曲線。</p>
+          <div class="extreme-list" id="extremeList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 時段分布與平假日比較 -->
+    <section id="time" class="section">
+      <div class="section-header">
+        <div>
+          <span class="section-tag">CHAPTER 02 · TEMPORAL & WEEKDAY PATTERNS</span>
+          <h2 class="section-title">營運時段分布與平假日運量分析</h2>
+          <p class="section-desc">依正常營運順序（06 時至 23 時及末班 00 時，共 19 小時）檢視星期變化、雙峰通勤特徵、箱型分布與月份季節性。</p>
+        </div>
+      </div>
+
+      <div class="glass-panel liquid-glass chart-panel">
+        <div class="panel-head-inline">
+          <div>
+            <h3>星期 × 營運時段 平均旅運量熱力圖</h3>
+            <p class="panel-sub">以各星期實際出現天數取平均值（單位：人次／時），非例行時段依日期規則辨識</p>
+          </div>
+          <button class="glass-btn btn-sm" id="btnDownloadHourlyHeat">匯出 PNG</button>
+        </div>
+        <div id="chartHourlyHeatmap" class="chart-box chart-heatmap-week"></div>
+        <div class="analysis-box" id="hourlyHeatAnalysis"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="glass-panel liquid-glass chart-panel">
+          <div class="panel-head-inline">
+            <div>
+              <h3>平日 vs 假日 各營運時段平均運量</h3>
+              <p class="panel-sub">實線為平日均值，虛線為假日均值（單位：萬人次／時）</p>
+            </div>
+          </div>
+          <div id="chartHourlyCompare" class="chart-box chart-md"></div>
+          <div class="analysis-box" id="hourlyCompareAnalysis"></div>
+        </div>
+
+        <div class="glass-panel liquid-glass chart-panel">
+          <div class="panel-head-inline">
+            <div>
+              <h3>全年、平日與假日 每日運量箱型圖</h3>
+              <p class="panel-sub">呈現最小值、Q1、中位數、Q3 與最大值（單位：萬人次／日）</p>
+            </div>
+          </div>
+          <div id="chartWeekdayBoxplot" class="chart-box chart-md"></div>
+          <div class="analysis-box" id="boxplotAnalysis"></div>
+        </div>
+      </div>
+
+      <div class="glass-panel liquid-glass chart-panel">
+        <div class="panel-head-inline">
+          <div>
+            <h3>2025 各月份每日平均運量趨勢</h3>
+            <p class="panel-sub">同時對照全月日均、平日日均與假日日均（單位：萬人次／日）</p>
+          </div>
+        </div>
+        <div id="chartMonthlyTrend" class="chart-box chart-md"></div>
+        <div class="analysis-box" id="monthlyAnalysis"></div>
+      </div>
+    </section>
+
+    <!-- 4. 六大捷運路線分析 -->
+    <section id="lines" class="section">
+      <div class="section-header">
+        <div>
+          <span class="section-tag">CHAPTER 03 · METRO LINE ANALYSIS</span>
+          <h2 class="section-title">六大捷運路線旅運量分析</h2>
+          <p class="section-desc">
+            將 122 筆車站紀錄依六大路線歸類比較，同時呈現「<strong>全部站點日均總和</strong>」與「<strong>排除共構轉乘站之純單線站均值</strong>」，避免轉乘大站重複計算誤導比較結果。點擊任一路線卡片即可切換下方詳細圖表。
+          </p>
+        </div>
+      </div>
+
+      <div class="line-cards-grid" id="lineCardsGrid"></div>
+
+      <div class="glass-panel liquid-glass chart-panel">
+        <div class="panel-head-inline">
+          <div>
+            <h3 id="lineCompareTitle">六大路線運量比較：總量 vs 單站平均效率</h3>
+            <p class="panel-sub">長條為各線日均進出站合計（萬人次／日），折線為純非轉乘單線站日均（萬人次／站·日）</p>
+          </div>
+        </div>
+        <div id="chartLineCompare" class="chart-box chart-md"></div>
+        <div class="analysis-box" id="lineCompareAnalysis"></div>
+      </div>
+
+      <div class="glass-panel liquid-glass">
+        <div class="panel-head-inline">
+          <div>
+            <h3 id="lineDetailTitle">路線詳細剖析</h3>
+            <p class="panel-sub" id="lineDetailSub">點選上方任一路線卡片檢視其時段結構、月份趨勢與代表車站</p>
+          </div>
+          <span class="glass-badge badge-solid" id="lineDetailBadge">—</span>
+        </div>
+        <div class="kpi-grid kpi-grid-inner">
+          <div class="mini-kpi"><span>路線全年進出合計（人次）</span><strong id="lnTotBoth">—</strong></div>
+          <div class="mini-kpi"><span>平日／假日尖峰占比（%）</span><strong id="lnPeakShare">—</strong></div>
+          <div class="mini-kpi"><span>日均波動標準差 σ（人次／日）</span><strong id="lnStd">—</strong></div>
+          <div class="mini-kpi"><span>變異係數 CV（%）</span><strong id="lnCV">—</strong></div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <h4 class="sub-chart-title">該線平日 vs 假日 19 小時進出合計均值（人次／時）</h4>
+            <div id="chartLineHourly" class="chart-box chart-sm-tall"></div>
+          </div>
+          <div>
+            <h4 class="sub-chart-title">該線 12 個月進出合計月總量（萬人次／月）</h4>
+            <div id="chartLineMonthly" class="chart-box chart-sm-tall"></div>
+          </div>
+        </div>
+        <div class="analysis-box" id="lineDetailAnalysis"></div>
+      </div>
+    </section>
+
+    <!-- 5. 車站排名與熱門 OD 路線（先選路線再選車站） -->
+    <section id="stations" class="section">
+      <div class="section-header">
+        <div>
+          <span class="section-tag">CHAPTER 04 · STATIONS & OD PAIRS</span>
+          <h2 class="section-title">車站潮汐剖析與熱門 OD 配對</h2>
+          <p class="section-desc">請先選擇<strong>捷運路線</strong>，再從該線車站清單中選取目標車站，觀察進站與出站的通勤潮汐差異。</p>
+        </div>
+        <div class="controls-row">
+          <label class="control-label" for="stationLineSelect">路線</label>
+          <select id="stationLineSelect" class="glass-select" aria-label="選擇捷運路線"></select>
+          <label class="control-label" for="stationSelect">車站</label>
+          <select id="stationSelect" class="glass-select" aria-label="選擇捷運車站"></select>
+        </div>
+      </div>
+
+      <div class="glass-panel liquid-glass station-detail-panel">
+        <div class="panel-head-inline">
+          <div>
+            <h3 id="stDetailName">—</h3>
+            <p class="panel-sub" id="stDetailSub">單站 2025 正常營運時段（06:00–00:59）進出站統計</p>
+          </div>
+          <span class="glass-badge badge-solid" id="stDetailRank">—</span>
+        </div>
+        <div class="kpi-grid kpi-grid-inner">
+          <div class="mini-kpi"><span>全年進站總量（人次）</span><strong id="stTotIn">—</strong></div>
+          <div class="mini-kpi"><span>全年出站總量（人次）</span><strong id="stTotOut">—</strong></div>
+          <div class="mini-kpi"><span>日均進站 ± σ（人次／日）</span><strong id="stAvgIn">—</strong></div>
+          <div class="mini-kpi"><span>日均出站 ± σ（人次／日）</span><strong id="stAvgOut">—</strong></div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <h4 class="sub-chart-title">該站平日 vs 假日 19 小時進／出站均值（人次／時）</h4>
+            <div id="chartStationHourly" class="chart-box chart-sm-tall"></div>
+          </div>
+          <div>
+            <h4 class="sub-chart-title">該站 12 個月進／出站月總量（萬人次／月）</h4>
+            <div id="chartStationMonthly" class="chart-box chart-sm-tall"></div>
+          </div>
+        </div>
+        <div class="analysis-box" id="stationDetailAnalysis"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="glass-panel liquid-glass chart-panel">
+          <div class="panel-head-inline">
+            <div>
+              <h3>Top 15 熱門車站排行</h3>
+              <p class="panel-sub">單位：千萬人次／年（點擊長條可直接檢視該站）</p>
+            </div>
+            <div class="segmented liquid-pill seg-xs" id="rankModeToggle">
+              <button class="seg-btn active" data-mode="total_both">總進出</button>
+              <button class="seg-btn" data-mode="total_in">進站</button>
+              <button class="seg-btn" data-mode="total_out">出站</button>
+            </div>
+          </div>
+          <div id="chartStationRank" class="chart-box chart-lg"></div>
+          <div class="analysis-box" id="stationRankAnalysis"></div>
+        </div>
+
+        <div class="glass-panel liquid-glass chart-panel">
+          <div class="panel-head-inline">
+            <div>
+              <h3>Top 15 熱門起訖（OD）配對</h3>
+              <p class="panel-sub">單位：萬人次／年（進站 → 出站單向旅次）</p>
+            </div>
+            <div class="segmented liquid-pill seg-xs" id="odModeToggle">
+              <button class="seg-btn active" data-mode="total">全年</button>
+              <button class="seg-btn" data-mode="workday">平日</button>
+              <button class="seg-btn" data-mode="holiday">假日</button>
+            </div>
+          </div>
+          <div class="od-list" id="odList"></div>
+          <div class="analysis-box" id="odAnalysis"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. 七大統計方法互動實驗室 -->
+    <section id="stats" class="section">
+      <div class="section-header">
+        <div>
+          <span class="section-tag">CHAPTER 05 · STATISTICAL ANALYSIS (Z-DISTRIBUTION)</span>
+          <h2 class="section-title">七大統計方法互動實驗室與說明</h2>
+          <p class="section-desc">
+            依據課堂所學的 <strong>z 分佈體系</strong> 與台灣標準術語（<strong>常態分佈／信賴區間</strong>），將七種方法一一對應到最適合的資料型態，提供公式、互動圖表、單位標示、分析結果與限制反思。
+          </p>
+        </div>
+      </div>
+
+      <div class="glass-panel liquid-glass method-matrix">
+        <div class="matrix-title">統計方法 × 適用資料型態 速覽（點擊切換各方法分析報告）</div>
+        <div class="matrix-grid">
+          <button class="matrix-card active" data-stat-tab="mean"><span class="m-num">01</span><strong>平均數</strong><span>連續數值 · 集中趨勢</span></button>
+          <button class="matrix-card" data-stat-tab="std"><span class="m-num">02</span><strong>標準差</strong><span>連續數值 · 離散波動</span></button>
+          <button class="matrix-card" data-stat-tab="prob"><span class="m-num">03</span><strong>機率</strong><span>二元事件 · 相對頻率</span></button>
+          <button class="matrix-card" data-stat-tab="binomial"><span class="m-num">04</span><strong>二項分佈</strong><span>離散計數 · B(n, p)</span></button>
+          <button class="matrix-card" data-stat-tab="normal"><span class="m-num">05</span><strong>常態分佈</strong><span>連續鐘形 · Z 分數</span></button>
+          <button class="matrix-card" data-stat-tab="sampling"><span class="m-num">06</span><strong>抽樣分佈</strong><span>重複抽樣 · CLT / SE</span></button>
+          <button class="matrix-card" data-stat-tab="ci"><span class="m-num">07</span><strong>信賴區間</strong><span>區間估計 · z 區間</span></button>
+        </div>
+      </div>
+
+      <div class="glass-panel liquid-glass stat-stage">
+        <!-- 01 平均數 -->
+        <div class="stat-pane active" data-pane="mean">
+          <div class="stat-pane-head">
+            <div><span class="glass-badge badge-solid">01 · 集中趨勢</span><h3>平均數（Mean）：評估一般營運日的旅運水準</h3></div>
+            <div class="formula-box">μ = (1/N) · Σ xᵢ　[單位：人次／日]</div>
+          </div>
+          <div class="stat-explain-grid">
+            <div class="explain-card"><h4>適用資料型態</h4><p><strong>定量連續／計數型數值</strong>（如每日總旅次、各月日均、各站日均進出站）。因平均數易受春節等極端低值影響，建議同步對照<strong>中位數（Median）</strong>。</p></div>
+            <div class="explain-card"><h4>母體口徑說明</h4><p>本研究已涵蓋 2025 全年 365 個營運日之完整資料，故此處平均數即為 <strong>2025 年度母體平均 μ</strong>，單位為「人次／日」。</p></div>
+          </div>
+          <div class="stat-metrics-row" id="meanMetricsRow"></div>
+          <div id="chartStatMean" class="chart-box chart-md"></div>
+          <div class="honest-note" id="meanInsight"></div>
+        </div>
+
+        <!-- 02 標準差 -->
+        <div class="stat-pane" data-pane="std">
+          <div class="stat-pane-head">
+            <div><span class="glass-badge badge-solid">02 · 離散程度</span><h3>標準差（Standard Deviation）：衡量人流穩定度與波動幅度</h3></div>
+            <div class="formula-box">σ = √[(1/N)·Σ(xᵢ−μ)²] [人次／日] · CV = σ/μ [%]</div>
+          </div>
+          <div class="stat-explain-grid">
+            <div class="explain-card"><h4>適用資料型態</h4><p><strong>定量數值型資料</strong>。標準差與原資料同單位（人次／日），直觀呈現波動幅度；若跨不同規模（如大站 vs 小站）比較，則應改用無量綱比例<strong>變異係數 CV（%）</strong>。</p></div>
+            <div class="explain-card"><h4>觀察重點</h4><p>全年混合計算 σ 較高，主因是將高運量平日與低運量假日混在一起；分組後組內波動幅度大幅下降。</p></div>
+          </div>
+          <div class="stat-metrics-row" id="stdMetricsRow"></div>
+          <div id="chartStatStd" class="chart-box chart-md"></div>
+          <div class="honest-note" id="stdInsight"></div>
+        </div>
+
+        <!-- 03 經驗機率 -->
+        <div class="stat-pane" data-pane="prob">
+          <div class="stat-pane-head">
+            <div><span class="glass-badge badge-solid">03 · 事件頻率</span><h3>機率（Empirical Probability）：高運量日發生的相對頻率</h3></div>
+            <div class="formula-box">P(X &gt; c) = 超過門檻天數 / 總天數　[無單位／%]</div>
+          </div>
+          <div class="stat-explain-grid">
+            <div class="explain-card"><h4>適用資料型態</h4><p>透過門檻 <em>c</em>（單位：人次／日）將連續數值轉為<strong>二元事件</strong>（超過／未超過）。亦可搭配「平日／假日」計算<strong>條件機率</strong>，評估不同情境下的高人潮風險。</p></div>
+            <div class="explain-card interactive-box">
+              <h4>互動門檻滑桿（單位：人次／日）</h4>
+              <label for="probSlider">門檻 c：<strong id="probThresholdLabel">2,200,000</strong> 人次／日</label>
+              <input type="range" id="probSlider" min="1000000" max="2600000" step="20000" value="2200000" />
+              <div class="slider-result" id="probSliderResult">—</div>
+            </div>
+          </div>
+          <div id="chartStatProb" class="chart-box chart-md"></div>
+          <div class="honest-note" id="probInsight"></div>
+        </div>
+
+        <!-- 04 二項分佈 -->
+        <div class="stat-pane" data-pane="binomial">
+          <div class="stat-pane-head">
+            <div><span class="glass-badge badge-solid">04 · 離散計數模型</span><h3>二項分佈（Binomial Distribution）：固定次數試驗之成功次數</h3></div>
+            <div class="formula-box">X ~ B(n, p) · P(X=k) = C(n,k) pᵏ(1−p)ⁿ⁻ᵏ</div>
+          </div>
+          <div class="controls-inline">
+            <div class="segmented liquid-pill seg-xs" id="binomScenarioToggle">
+              <button class="seg-btn active" data-sc="station">情境 A：抽 10 站超均進站（實測對照）</button>
+              <button class="seg-btn" data-sc="fortnight">情境 B：14 天高運量日數（> Q75）</button>
+              <button class="seg-btn" data-sc="custom">自訂 n, p 計算機</button>
+            </div>
+          </div>
+          <div class="custom-binom-controls hidden" id="customBinomControls">
+            <label>試驗次數 n（次）：<strong id="bnLabel">12</strong> <input type="range" id="bnSlider" min="3" max="30" value="12" /></label>
+            <label>單次成功機率 p（無單位）：<strong id="bpLabel">0.35</strong> <input type="range" id="bpSlider" min="0.05" max="0.95" step="0.05" value="0.35" /></label>
+          </div>
+          <div class="stat-metrics-row" id="binomMetricsRow"></div>
+          <div id="chartStatBinom" class="chart-box chart-md"></div>
+          <div class="honest-note" id="binomInsight"></div>
+        </div>
+
+        <!-- 05 常態分佈 -->
+        <div class="stat-pane" data-pane="normal">
+          <div class="stat-pane-head">
+            <div><span class="glass-badge badge-solid">05 · 連續型鐘形檢驗</span><h3>常態分佈（Normal Distribution）與 Z 分數</h3></div>
+            <div class="formula-box">Z = (X − μ) / σ　[無單位]　·　68%–95%–99.7%</div>
+          </div>
+          <div class="controls-inline">
+            <div class="segmented liquid-pill seg-xs" id="normalGroupToggle">
+              <button class="seg-btn active" data-group="all">全年 365 天</button>
+              <button class="seg-btn" data-group="workday">僅平日</button>
+              <button class="seg-btn" data-group="holiday">僅假日</button>
+            </div>
+            <div class="z-calc-inline">
+              <span>Z 分數試算：X（人次／日）=</span>
+              <input type="number" id="zInputVal" class="glass-input-sm" value="2300000" step="50000" />
+              <span id="zCalcOut" class="z-badge">Z = —</span>
+            </div>
+          </div>
+          <div class="empirical-rule-strip" id="empRuleStrip"></div>
+          <div class="grid-2">
+            <div>
+              <h4 class="sub-chart-title">直方圖 vs 理論常態期望天數（縱軸：天；橫軸：萬人次／日）</h4>
+              <div id="chartStatNormalHist" class="chart-box chart-md"></div>
+            </div>
+            <div>
+              <h4 class="sub-chart-title">常態 Q-Q Plot（橫軸：理論 Z；縱軸：實測 Z，皆無單位）</h4>
+              <div id="chartStatQQ" class="chart-box chart-md"></div>
+            </div>
+          </div>
+          <div class="honest-note" id="normalInsight"></div>
+        </div>
+
+        <!-- 06 抽樣分佈 -->
+        <div class="stat-pane" data-pane="sampling">
+          <div class="stat-pane-head">
+            <div><span class="glass-badge badge-solid">06 · 中央極限定理（CLT）</span><h3>抽樣分佈（Sampling Distribution）：樣本平均數之分佈與收斂</h3></div>
+            <div class="formula-box">X̄ ~ N(μ, σ/√n)　·　SE = σ / √n [人次／日]</div>
+          </div>
+          <div class="controls-inline">
+            <div class="segmented liquid-pill seg-xs" id="samplingNToggle">
+              <button class="seg-btn" data-n="5">n = 5 天</button>
+              <button class="seg-btn" data-n="15">n = 15 天</button>
+              <button class="seg-btn active" data-n="30">n = 30 天</button>
+              <button class="seg-btn" data-n="60">n = 60 天</button>
+            </div>
+            <button class="glass-btn btn-sm" id="btnResample">重新隨機抽樣 1,000 次</button>
+          </div>
+          <div class="stat-metrics-row" id="samplingMetricsRow"></div>
+          <div id="chartStatSampling" class="chart-box chart-md"></div>
+          <div class="honest-note" id="samplingInsight"></div>
+        </div>
+
+        <!-- 07 信賴區間 -->
+        <div class="stat-pane" data-pane="ci">
+          <div class="stat-pane-head">
+            <div><span class="glass-badge badge-solid">07 · 大樣本區間估計（z 分佈）</span><h3>信賴區間（Confidence Interval）：以樣本推論平均運量區間</h3></div>
+            <div class="formula-box">x̄ ± z_(α/2) · (s / √n)　[單位：人次／日]</div>
+          </div>
+          <div class="controls-inline">
+            <div class="segmented liquid-pill seg-xs" id="ciGroupToggle">
+              <button class="seg-btn active" data-group="all_sample50">全年隨機抽 50 天</button>
+              <button class="seg-btn" data-group="workday_sample50">平日隨機抽 50 天</button>
+              <button class="seg-btn" data-group="holiday_sample40">假日隨機抽 40 天</button>
+            </div>
+            <div class="segmented liquid-pill seg-xs" id="ciLevelToggle">
+              <button class="seg-btn" data-lvl="90">90% (z=1.645)</button>
+              <button class="seg-btn active" data-lvl="95">95% (z=1.960)</button>
+              <button class="seg-btn" data-lvl="99">99% (z=2.576)</button>
+            </div>
+          </div>
+          <div class="stat-metrics-row" id="ciMetricsRow"></div>
+          <div id="chartStatCI" class="chart-box chart-md"></div>
+          <div class="honest-note" id="ciInsight"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. 資料驗證與結論 -->
+    <section id="report" class="section">
+      <div class="section-header">
+        <div>
+          <span class="section-tag">CHAPTER 06 · DATA AUDIT & CONCLUSION</span>
+          <h2 class="section-title">資料品質驗證、研究結論與限制</h2>
+          <p class="section-desc">完整揭露 12 個月份原始 OD CSV 之清理歷程（含非例行營運時段與跨年溢位排除紀錄），並總結本研究發現與方法限制。</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="glass-panel liquid-glass conclusion-card">
+          <h3>主要研究結論</h3>
+          <ul class="clean-list" id="conclusionList"></ul>
+        </div>
+        <div class="glass-panel liquid-glass conclusion-card">
+          <h3>研究限制與誠實反思</h3>
+          <ul class="clean-list">
+            <li><strong>特殊營運候選日判斷</strong>：依全系統分時人次門檻辨識候選日期，並保留該日全部 01–05 時資料；門檻是資料特徵，不是官方加開證明，仍須與營運公告核對。</li>
+            <li><strong>跨年 42 小時營運</strong>：2025/12/31 起的跨年延長營運延伸至 2026/01/01。跨年後 02–05 時 OD 明細另存為 <code>cross_year_special_service.csv</code>，不混入 2025 曆年 KPI，但完整保留。<a href="https://www.metro.taipei/News_Content.aspx?n=30CCEFD2A45592BF&s=E6D5A22BFF4E64B6&amp;sms=72544237BBE4C5F6" target="_blank" rel="noopener">臺北捷運官方公告</a>。</li>
+            <li><strong>OD 全系統進出相等</strong>：原始檔為起站×訖站矩陣，全系統每日總進站＝總出站，故不可將進站＋出站解讀為不重複乘客人數。</li>
+            <li><strong>非例行時段辨識與跨年溢位處理</strong>：本報告依整日候選規則保留特殊營運日期的全部非例行時段（<code>01:00–05:59</code>），其餘非例行資料列為排除；<code>202512</code> 尾端延伸至 <code>2026-01-01</code> 的跨年營運明細則另存，兩者筆數與人次皆列於下方審計表以利重現查核。</li>
+            <li><strong>路線轉乘站計算口徑</strong>：6 條路線中共有 13 處站內共構轉乘站同時歸屬兩線，故各線總量相加會高於全系統總量；報告同時提供「純非轉乘單線站均值」消除重複影響。</li>
+            <li><strong>站間非獨立與 z 近似</strong>：同日各站同受天候、連假影響而呈正相關，導致二項分佈出現過度分散；依課程範圍僅用 z 分佈，在樣本數 n ≥ 30 時依 CLT 以樣本標準差 s 近似 σ。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="glass-panel liquid-glass chart-panel">
+        <div class="panel-head-inline">
+          <div>
+            <h3>12 個月原始 CSV 資料品質審計表</h3>
+            <p class="panel-sub" id="auditSummaryText">載入中…</p>
+          </div>
+          <div class="audit-downloads">
+            <a href="./data/overview.json" download="metroflow_2025_overview.json" class="glass-btn btn-sm">下載彙整 JSON</a>
+            <a href="./data/cross_year_special_service.csv" download="cross_year_special_service.csv" class="glass-btn btn-sm">下載跨年營運明細 CSV</a>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="glass-table">
+            <thead>
+              <tr>
+                <th>月份檔案</th>
+                <th>檔案大小（MB）</th>
+                <th>原始列數（列）</th>
+                <th>日期區間</th>
+                <th>有效營運旅次（人次）</th>
+                <th>排除非例行 01–05（列／人次）</th>
+                <th>特殊候選日保留（列／人次）</th>
+                <th>跨年另存（列）</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-glass liquid-glass">
+      <div><strong>MetroFlow Analytics</strong> · 臺北捷運 2025 年度旅運量統計與互動式報告</div>
+      <div class="footer-sub">
+        資料來源：<a href="https://data.gov.tw/dataset/128506" target="_blank" rel="noopener">政府資料開放平臺（臺北大眾捷運股份有限公司）</a> · 授權：政府資料開放授權條款－第 1 版 · 僅涵蓋例行營運時段 06:00–00:59
+      </div>
+      <!-- 作業繳交資訊 -->
+      <dl class="footer-student">
+        <div><dt>學校</dt><dd>銘傳大學</dd></div>
+        <div><dt>科系班級</dt><dd>財金二甲</dd></div>
+        <div><dt>學號</dt><dd>14541206</dd></div>
+      </dl>
+    </footer>
+  </main>
+
+  <script src="./vendor/echarts.min.js"></script>
+  <script type="module" src="./app.js?v=obsidian-gel-6"></script>
+  <script>
+    // 捲動浮現：區塊進入視窗時柔和上浮，減少動態偏好時不啟用
+    (() => {
+      if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const targets = document.querySelectorAll(".section-header, main .liquid-glass:not(.loading-glass), .footer-glass");
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          e.target.classList.add("in");
+          io.unobserve(e.target);
+        });
+      }, { rootMargin: "0px 0px -8% 0px", threshold: 0.06 });
+      targets.forEach((el) => { el.classList.add("reveal"); io.observe(el); });
+    })();
+  </script>
+</body>
+</html>

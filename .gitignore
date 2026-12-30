@@ -1,0 +1,22 @@
+# Raw dataset (3.44 GB — download separately from data.gov.tw/dataset/128506)
+data/raw/
+臺北捷運每日分時各站OD流量統計資料/
+*.csv.gz
+*.zip
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Large desktop executables / temp
+*.exe
+*.tmp
